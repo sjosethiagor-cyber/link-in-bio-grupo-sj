@@ -52,7 +52,7 @@ service cloud.firestore {
     match /leads/{document} {
       // Qualquer visitante pode enviar um novo lead com schema válido e limites de tamanho
       allow create: if request.resource.data.keys().hasAll(['name', 'whatsapp', 'createdAt', 'status']) &&
-                       request.resource.data.keys().hasOnly(['id', 'name', 'whatsapp', 'email', 'message', 'product', 'modalidade', 'bairro', 'tags', 'createdAt', 'createdAtServer', 'status', 'updatedAt']) &&
+                       request.resource.data.keys().hasOnly(['id', 'name', 'whatsapp', 'email', 'message', 'product', 'modalidade', 'bairro', 'unit', 'tags', 'createdAt', 'createdAtServer', 'status', 'updatedAt']) &&
                        request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 200 &&
                        request.resource.data.whatsapp is string && request.resource.data.whatsapp.size() >= 8 && request.resource.data.whatsapp.size() <= 60 &&
                        (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 150)) &&
@@ -60,6 +60,7 @@ service cloud.firestore {
                        (!('product' in request.resource.data) || (request.resource.data.product is string && request.resource.data.product.size() <= 200)) &&
                        (!('modalidade' in request.resource.data) || (request.resource.data.modalidade is string && request.resource.data.modalidade.size() <= 100)) &&
                        (!('bairro' in request.resource.data) || (request.resource.data.bairro is string && request.resource.data.bairro.size() <= 100)) &&
+                       (!('unit' in request.resource.data) || (request.resource.data.unit is string && request.resource.data.unit.size() <= 60)) &&
                        (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 15)) &&
                        request.resource.data.createdAt is number &&
                        request.resource.data.createdAt > 1700000000000 &&
@@ -75,6 +76,14 @@ service cloud.firestore {
       // Todos os visitantes podem ler os links para navegar no site
       allow read: if true;
       // Apenas Administradores podem criar, editar ou apagar links
+      allow write: if isDashboardAdmin();
+    }
+
+    // Regras para a Biblioteca de Prompts do painel
+    match /prompts/{promptId} {
+      // Leitores e Administradores aprovados podem consultar os prompts
+      allow read: if isDashboardUser();
+      // Apenas Administradores podem criar, editar ou apagar prompts
       allow write: if isDashboardAdmin();
     }
 

@@ -27,8 +27,12 @@ import {
   isFirebaseConfigured,
   db,
 } from "../lib/firebase"
-import { centralAuth, centralGoogleProvider } from "../lib/centralFirebase"
 import {
+  connectCentralWithAccessToken,
+  disconnectCentral,
+} from "../lib/centralFirebase"
+import {
+  GoogleAuthProvider,
   signInWithPopup,
   signOut,
   onAuthStateChanged,
@@ -363,6 +367,11 @@ export default function DashboardPortal({
       mainGoogleProvider.setCustomParameters({ prompt: "select_account" })
       const result = await signInWithPopup(mainAuth, mainGoogleProvider)
       setUser(result.user)
+      // Conecta também a Central de Anúncios (outro projeto Firebase) com a
+      // mesma conta Google, para as regras de segurança reconhecerem o e-mail
+      const accessToken =
+        GoogleAuthProvider.credentialFromResult(result)?.accessToken
+      if (accessToken) void connectCentralWithAccessToken(accessToken)
     } catch (err: any) {
       console.error("Google Auth error:", err)
       const code = err?.code || ""
@@ -396,6 +405,7 @@ export default function DashboardPortal({
 
   const handleLogout = async () => {
     if (mainAuth) {
+      await disconnectCentral().catch(() => {})
       await signOut(mainAuth)
       setUser(null)
       setCurrentUserRecord(null)

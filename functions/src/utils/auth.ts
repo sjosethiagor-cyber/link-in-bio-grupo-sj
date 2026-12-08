@@ -31,7 +31,13 @@ export async function assertAdmin(request: CallableRequest): Promise<string> {
   const db = admin.firestore()
   const userDoc = await db.collection("dashboard_users").doc(email).get()
 
-  if (!userDoc.exists) {
+  // Só administradores aprovados: um pedido pendente ou um leitor não pode exportar leads
+  const userData = userDoc.data()
+  if (
+    !userDoc.exists ||
+    userData?.status !== "approved" ||
+    userData?.role !== "admin"
+  ) {
     throw new HttpsError(
       "permission-denied",
       "Usuário não possui permissões administrativas para acessar este recurso.",
