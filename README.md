@@ -7,8 +7,7 @@ Link-in-bio oficial do Grupo SJ (somosgruposj.com.br) com painel administrativo.
 | Tela | Endereço | Arquivo principal |
 | --- | --- | --- |
 | Página de links, chatbot e captação de leads | `/` | `src/App.tsx` |
-| Painel (métricas, leads, links, Central de Anúncios, prompts, usuários) | `/dashboard` ou `/admin` | `src/components/DashboardPortal.tsx` |
-| Calculadora de impressão 3D | `/calculadora-3d` | `src/components/calculator3d/` |
+| Painel (métricas, leads, links, Central de Anúncios, usuários) | `/dashboard` ou `/admin` | `src/components/DashboardPortal.tsx` |
 
 ## Estrutura
 
@@ -19,7 +18,7 @@ src/
   lib/seo.ts            aplica título, descrição e robots da tela atual
   lib/firebase.ts       projeto Firebase principal (link-bio-181ea)
   lib/centralFirebase.ts  projeto da Central de Anúncios (central-de-anuncios-b62ca)
-  services/             acesso a dados (links, leads, cliques, produtos, prompts)
+  services/             acesso a dados (links, leads, cliques, produtos)
   components/           telas e componentes
 functions/              Cloud Functions (aviso de novo lead, exportação CSV)
 firestore.rules         regras do projeto principal (publicadas com firebase deploy)

@@ -258,9 +258,7 @@ export default function App() {
     return () => window.clearTimeout(syncTimeout)
   }, [])
 
-  const isCalc3DRoute = route === "calc3d"
-
-  if (route === "dashboard" || isCalc3DRoute) {
+  if (route === "dashboard") {
     return (
       <ErrorBoundary>
         <Suspense
@@ -276,15 +274,13 @@ export default function App() {
                 fontFamily: "Montserrat, sans-serif",
               }}
             >
-              {isCalc3DRoute
-                ? "Carregando Calculadora de Impressão 3D..."
-                : "Carregando Painel Administrativo..."}
+              Carregando Painel Administrativo...
             </div>
           }
         >
           <DashboardPortal
             navigateBack={() => navigateTo("/")}
-            initialTab={isCalc3DRoute ? "calc3d" : "metrics"}
+            initialTab="metrics"
           />
         </Suspense>
       </ErrorBoundary>

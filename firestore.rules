@@ -79,14 +79,6 @@ service cloud.firestore {
       allow write: if isDashboardAdmin();
     }
 
-    // Regras para a Biblioteca de Prompts do painel
-    match /prompts/{promptId} {
-      // Leitores e Administradores aprovados podem consultar os prompts
-      allow read: if isDashboardUser();
-      // Apenas Administradores podem criar, editar ou apagar prompts
-      allow write: if isDashboardAdmin();
-    }
-
     // Regras para a coleção de controle de acesso ao Dashboard
     match /dashboard_users/{email} {
       // O proprietário pode gerenciar todos os registros.

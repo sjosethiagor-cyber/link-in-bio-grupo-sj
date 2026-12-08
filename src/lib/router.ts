@@ -2,13 +2,12 @@ import { useCallback, useEffect, useState } from "react"
 import { SITE_URL } from "../config/site"
 
 /** Telas da aplicação. */
-export type RouteName = "home" | "dashboard" | "calc3d"
+export type RouteName = "home" | "dashboard"
 
 /** Caminhos aceitos por tela (o primeiro é o oficial). */
 export const ROUTE_PATHS: Record<RouteName, string[]> = {
   home: ["/"],
   dashboard: ["/dashboard", "/admin"],
-  calc3d: ["/calculadora-3d", "/calc3d", "/calculadora"],
 }
 
 /** Descobre a tela a partir do caminho; caminhos desconhecidos vão para a home. */
@@ -39,13 +38,6 @@ const HOME_META: RouteMeta = {
 /** Título, descrição e indexação de cada tela (SEO). */
 export const ROUTE_META: Record<RouteName, RouteMeta> = {
   home: HOME_META,
-  calc3d: {
-    title: "Calculadora de Custos de Impressão 3D | Grupo SJ",
-    description:
-      "Calcule o custo exato de filamento, energia elétrica, embalagem e preço de venda para peças 3D com a calculadora oficial do Grupo SJ.",
-    canonical: `${SITE_URL}/calculadora-3d`,
-    indexable: true,
-  },
   dashboard: {
     title: "Painel Administrativo & Métricas | Grupo SJ",
     indexable: false,

@@ -8,10 +8,13 @@ describe("resolveRoute", () => {
     expect(resolveRoute("/admin")).toBe("dashboard")
   })
 
-  it("identifica a calculadora pelos três endereços, com ou sem barra final", () => {
-    expect(resolveRoute("/calculadora-3d")).toBe("calc3d")
-    expect(resolveRoute("/calc3d")).toBe("calc3d")
-    expect(resolveRoute("/calculadora/")).toBe("calc3d")
+  it("aceita barra no final do endereço", () => {
+    expect(resolveRoute("/dashboard/")).toBe("dashboard")
+  })
+
+  it("manda os antigos endereços da calculadora (removida) para a home", () => {
+    expect(resolveRoute("/calculadora-3d")).toBe("home")
+    expect(resolveRoute("/calc3d")).toBe("home")
   })
 
   it("manda caminhos desconhecidos para a home", () => {
