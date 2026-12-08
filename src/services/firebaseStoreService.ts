@@ -150,8 +150,12 @@ export async function saveLeadInFirebase(lead: Lead): Promise<string | null> {
 
   try {
     return await withRetry(async () => {
+      // Firestore rejeita campos com valor undefined: remove-os antes de gravar
+      const cleanLead = Object.fromEntries(
+        Object.entries(lead).filter(([, value]) => value !== undefined),
+      )
       const docRef = await addDoc(collection(db!, "leads"), {
-        ...lead,
+        ...cleanLead,
         createdAtServer: serverTimestamp(),
       })
       return docRef.id

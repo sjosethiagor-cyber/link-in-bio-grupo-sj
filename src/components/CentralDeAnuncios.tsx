@@ -23,6 +23,12 @@ import {
   AdminSession,
 } from "./central/types"
 import "./CentralDeAnuncios.css"
+import { onAuthStateChanged } from "firebase/auth"
+import {
+  centralAuth,
+  connectCentralWithPopup,
+  isCentralGoogleUser,
+} from "../lib/centralFirebase"
 
 import { parseRawKeywordsSection } from "./central/smartTextParser"
 
@@ -365,10 +371,41 @@ const CentralDeAnuncios = forwardRef<any, CentralDeAnunciosProps>(
       }
     }, [])
 
-    // Load products on mount
+    // Conexão da Central com a conta Google (exigida pelas regras de segurança)
+    const [centralConnected, setCentralConnected] = useState<boolean | null>(
+      null,
+    )
+    const [connectingCentral, setConnectingCentral] = useState(false)
+    const [connectError, setConnectError] = useState("")
+
+    // Load products whenever the Central session is ready or changes
     useEffect(() => {
-      void loadProducts()
+      if (!centralAuth) {
+        setCentralConnected(false)
+        void loadProducts()
+        return
+      }
+      return onAuthStateChanged(centralAuth, (user) => {
+        setCentralConnected(isCentralGoogleUser(user))
+        void loadProducts()
+      })
     }, [loadProducts])
+
+    const handleConnectCentral = async () => {
+      setConnectError("")
+      setConnectingCentral(true)
+      try {
+        await connectCentralWithPopup()
+      } catch (error: any) {
+        setConnectError(
+          error?.code === "auth/popup-blocked"
+            ? "O navegador bloqueou a janela do Google. Permita pop-ups e tente de novo."
+            : "Não foi possível conectar a Central. Tente novamente.",
+        )
+      } finally {
+        setConnectingCentral(false)
+      }
+    }
 
     const selected =
       products.find((product) => product.id === selectedId) ??
@@ -767,6 +804,22 @@ const CentralDeAnuncios = forwardRef<any, CentralDeAnunciosProps>(
 
     return (
       <div className="central-ads-wrapper">
+        {centralConnected === false && (
+          <div className="central-connect-banner" role="alert">
+            <span>
+              Conecte a Central de Anúncios à sua conta Google para ver e
+              editar os produtos.
+              {connectError && <strong> {connectError}</strong>}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleConnectCentral()}
+              disabled={connectingCentral}
+            >
+              {connectingCentral ? "Conectando..." : "Conectar Central"}
+            </button>
+          </div>
+        )}
         <section className={`workspace ${selectedId ? "detail-open" : ""}`}>
           <Sidebar
             products={products}

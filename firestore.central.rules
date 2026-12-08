@@ -4,6 +4,11 @@
 //
 // ATENÇÃO: Cole estas regras no Console do Firebase:
 // https://console.firebase.google.com/project/central-de-anuncios-b62ca/firestore/databases/anuncio/rules
+//
+// Quem pode usar a Central: o e-mail do proprietário e os e-mails cadastrados
+// na coleção user_roles (documento = e-mail em minúsculas, campo role =
+// "admin" ou "editor"). Para dar acesso a alguém, crie o documento pelo
+// Console do Firebase. Sessões anônimas não têm acesso.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 rules_version = '2';
@@ -11,19 +16,52 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedInWithGoogle() {
+      return request.auth != null &&
+             request.auth.token.firebase.sign_in_provider == 'google.com' &&
+             request.auth.token.email != null &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return signedInWithGoogle() &&
+             request.auth.token.email == 'sjosethiago.r@gmail.com';
+    }
+
+    function isEditor() {
+      return isOwner() ||
+             (signedInWithGoogle() &&
+              exists(/databases/$(database)/documents/user_roles/$(request.auth.token.email)) &&
+              get(/databases/$(database)/documents/user_roles/$(request.auth.token.email)).data.role in ['owner', 'admin', 'editor']);
+    }
+
+    function validProduct() {
+      return request.resource.data.keys().hasAll(['name', 'sku', 'updatedAt']) &&
+             request.resource.data.name is string &&
+             request.resource.data.name.size() >= 1 &&
+             request.resource.data.name.size() <= 500 &&
+             request.resource.data.sku is string &&
+             request.resource.data.sku.size() <= 100;
+    }
+
     // ── Coleção de Produtos (Catálogo da Central de Anúncios) ────────────────
     match /products/{productId} {
-      allow read, write: if true;
+      allow read: if isEditor();
+      allow create, update: if isEditor() && validProduct();
+      allow delete: if isEditor();
     }
 
     // ── Coleção de Permissões de Usuário ──────────────────────────────────────
+    // Cada pessoa lê só o próprio registro; só o proprietário altera.
     match /user_roles/{email} {
-      allow read, write: if true;
+      allow read: if isOwner() ||
+                     (signedInWithGoogle() && request.auth.token.email == email);
+      allow write: if isOwner();
     }
 
-    // ── Regra padrão para demais coleções ─────────────────────────────────────
+    // ── Catch-all: nega tudo que não foi explicitamente permitido ─────────────
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

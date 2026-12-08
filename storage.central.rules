@@ -10,18 +10,27 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
+    // Storage não consegue ler o banco "anuncio", por isso a lista de e-mails
+    // autorizados fica aqui. Para liberar outra pessoa, acrescente o e-mail.
+    function isEditor() {
+      return request.auth != null &&
+             request.auth.token.firebase.sign_in_provider == 'google.com' &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email in ['sjosethiago.r@gmail.com'];
+    }
+
     // ── Pasta de Imagens de Capa (Covers) ────────────────────────────────────
     match /covers/{fileName} {
       // Leitura permitida para exibição das imagens nos cards
       allow read: if true;
 
       // Upload permitido com limites de segurança (máximo 10 MB e apenas imagens)
-      allow create: if request.auth != null && 
+      allow create: if isEditor() && 
                        request.resource.size < 10 * 1024 * 1024 &&
                        request.resource.contentType.matches('image/.*');
 
-      // Exclusão permitida apenas para autenticados
-      allow delete: if request.auth != null;
+      // Exclusão permitida apenas para e-mails autorizados
+      allow delete: if isEditor();
 
       // Não permitir atualizar arquivos diretamente (deletar e recriar)
       allow update: if false;
