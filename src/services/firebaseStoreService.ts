@@ -19,6 +19,7 @@ import {
 } from "firebase/firestore"
 import type { ClickEvent, Lead, StoreLink, SocialLinks } from "./storeService"
 import { logger } from "../lib/logger"
+import { stripUndefined } from "../lib/utils"
 
 /**
  * Exponential backoff retry utility for resilient network requests.
@@ -151,7 +152,7 @@ export async function saveLeadInFirebase(lead: Lead): Promise<string | null> {
   try {
     return await withRetry(async () => {
       const docRef = await addDoc(collection(db!, "leads"), {
-        ...lead,
+        ...stripUndefined(lead),
         createdAtServer: serverTimestamp(),
       })
       return docRef.id

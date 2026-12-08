@@ -27,8 +27,12 @@ import {
   isFirebaseConfigured,
   db,
 } from "../lib/firebase"
-import { centralAuth, centralGoogleProvider } from "../lib/centralFirebase"
 import {
+  connectCentralWithAccessToken,
+  disconnectCentral,
+} from "../lib/centralFirebase"
+import {
+  GoogleAuthProvider,
   signInWithPopup,
   signOut,
   onAuthStateChanged,
@@ -44,6 +48,7 @@ import {
   onSnapshot,
 } from "firebase/firestore"
 import "./DashboardPortal.css"
+import { OWNER_EMAIL, isOwnerEmail } from "../config/site"
 import { lazyWithRetry } from "../utils/lazyWithRetry"
 
 // Modular sub-components with Lazy Loading for maximum performance
@@ -71,17 +76,6 @@ const CentralDeAnuncios = lazyWithRetry(
   () => import("./CentralDeAnuncios"),
   "CentralDeAnuncios",
 )
-const PromptsManager = lazyWithRetry(
-  () =>
-    import("./admin/PromptsManager").then((m) => ({
-      default: m.PromptsManager,
-    })),
-  "PromptsManager",
-)
-const Calculator3D = lazyWithRetry(
-  () => import("./calculator3d/Calculator3D"),
-  "Calculator3D",
-)
 import { DashboardRole, DashboardUserRecord } from "../types/dashboardUser"
 
 // Import icons
@@ -96,15 +90,12 @@ import {
   IcoSearch,
   IcoBell,
   IcoInfo,
-  IcoSparkles,
-  IcoPrinter3D,
 } from "./Icons"
 
-const AUTHORIZED_EMAIL = "sjosethiago.r@gmail.com"
 
 interface DashboardPortalProps {
   navigateBack: () => void
-  initialTab?: "metrics" | "leads" | "cms" | "ads" | "prompts" | "calc3d" | "users"
+  initialTab?: "metrics" | "leads" | "cms" | "ads" | "users"
 }
 
 // ── Main Dashboard Portal Component ───────────────────────────────────────────
@@ -114,7 +105,7 @@ export default function DashboardPortal({
   initialTab = "metrics",
 }: DashboardPortalProps) {
   const [activeTab, setActiveTab] =
-    useState<"metrics" | "leads" | "cms" | "ads" | "prompts" | "calc3d" | "users">(
+    useState<"metrics" | "leads" | "cms" | "ads" | "users">(
       initialTab,
     )
   const [clicks, setClicks] = useState<ClickEvent[]>([])
@@ -296,7 +287,7 @@ export default function DashboardPortal({
           setAuthError(null)
 
           const cleanEmail = currentUser.email?.toLowerCase().trim() || ""
-          if (cleanEmail === AUTHORIZED_EMAIL.toLowerCase()) {
+          if (isOwnerEmail(cleanEmail)) {
             setIsMainAdminAuthorized(true)
             setCurrentUserRole("owner")
             void loadDashboardUsers()
@@ -363,6 +354,11 @@ export default function DashboardPortal({
       mainGoogleProvider.setCustomParameters({ prompt: "select_account" })
       const result = await signInWithPopup(mainAuth, mainGoogleProvider)
       setUser(result.user)
+      // Conecta também a Central de Anúncios (outro projeto Firebase) com a
+      // mesma conta Google, para as regras de segurança reconhecerem o e-mail
+      const accessToken =
+        GoogleAuthProvider.credentialFromResult(result)?.accessToken
+      if (accessToken) void connectCentralWithAccessToken(accessToken)
     } catch (err: any) {
       console.error("Google Auth error:", err)
       const code = err?.code || ""
@@ -396,6 +392,7 @@ export default function DashboardPortal({
 
   const handleLogout = async () => {
     if (mainAuth) {
+      await disconnectCentral().catch(() => {})
       await signOut(mainAuth)
       setUser(null)
       setCurrentUserRecord(null)
@@ -617,31 +614,7 @@ export default function DashboardPortal({
           >
             <IcoLayers />
           </button>
-          <button
-            onClick={() => {
-              setActiveTab("prompts")
-              setIsSidebarOpen(false)
-            }}
-            className={`sidebar-icon-btn ${
-              activeTab === "prompts" ? "active" : ""
-            }`}
-            title="Biblioteca de Prompts"
-          >
-            <IcoSparkles />
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab("calc3d")
-              setIsSidebarOpen(false)
-            }}
-            className={`sidebar-icon-btn ${
-              activeTab === "calc3d" ? "active" : ""
-            }`}
-            title="Calculadora de Impressão 3D"
-          >
-            <IcoPrinter3D />
-          </button>
-          {user?.email?.toLowerCase() === AUTHORIZED_EMAIL.toLowerCase() && (
+          {isOwnerEmail(user?.email) && (
             <button
               onClick={() => {
                 setActiveTab("users")
@@ -919,10 +892,7 @@ export default function DashboardPortal({
         {/* ── Main View Viewport ── */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8 relative">
           <div className="fade-up">
-            {loading &&
-            activeTab !== "ads" &&
-            activeTab !== "prompts" &&
-            activeTab !== "calc3d" ? (
+            {loading && activeTab !== "ads" ? (
               <div className="flex justify-center items-center py-24 text-slate-400 font-bold">
                 Carregando dados do Firebase...
               </div>
@@ -980,20 +950,11 @@ export default function DashboardPortal({
                   />
                 )}
 
-                {/* ── VIEW 5: PROMPTS LIBRARY & MANAGEMENT ── */}
-                {activeTab === "prompts" && (
-                  <PromptsManager isReadOnly={isReadOnly} />
-                )}
-
-                {/* ── VIEW 6: CALCULADORA DE IMPRESSÃO 3D (GRUPO SJ) ── */}
-                {activeTab === "calc3d" && <Calculator3D />}
-
-                {/* ── VIEW 7: DASHBOARD USERS / ACCESS CONTROL ── */}
+                {/* ── VIEW 5: DASHBOARD USERS / ACCESS CONTROL ── */}
                 {activeTab === "users" &&
-                  user?.email?.toLowerCase() ===
-                    AUTHORIZED_EMAIL.toLowerCase() && (
+                  isOwnerEmail(user?.email) && (
                     <UserRolesManager
-                      authorizedEmail={AUTHORIZED_EMAIL}
+                      authorizedEmail={OWNER_EMAIL}
                       dashboardUsers={dashboardUsers}
                       loadingUsers={loadingUsers}
                       addDashboardUser={addDashboardUser}

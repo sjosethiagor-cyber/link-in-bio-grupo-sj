@@ -1,3 +1,4 @@
+# Pacotes com scripts de instalação: nenhum é necessário para o build.
 allowBuilds:
-  '@firebase/util': set this to true or false
-  protobufjs: set this to true or false
+  '@firebase/util': false
+  protobufjs: false

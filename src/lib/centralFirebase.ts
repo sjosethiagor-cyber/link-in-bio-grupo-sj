@@ -4,8 +4,11 @@ import { getStorage, type FirebaseStorage } from "firebase/storage"
 import {
   getAuth,
   GoogleAuthProvider,
-  signInAnonymously,
+  signInWithCredential,
+  signInWithPopup,
+  signOut,
   type Auth,
+  type User,
 } from "firebase/auth"
 
 // Secondary Firebase app configuration for Central de Anúncios (Database: anuncio)
@@ -59,12 +62,6 @@ if (isCentralFirebaseConfigured) {
     centralAuth = getAuth(centralApp)
     centralStorage = getStorage(centralApp)
 
-    // Ensure session is active in the background
-    if (centralAuth && !centralAuth.currentUser) {
-      signInAnonymously(centralAuth).catch(() => {
-        // Silently handle if anonymous is not needed or disabled
-      })
-    }
   } catch (error) {
     console.warn("Central de Anúncios Firebase initialization warning:", error)
   }
@@ -74,16 +71,62 @@ if (isCentralFirebaseConfigured) {
   )
 }
 
+/**
+ * Retorna true quando a Central está conectada com uma conta Google
+ * (as regras de segurança da Central recusam sessões anônimas).
+ */
+export function isCentralGoogleUser(user: User | null | undefined): boolean {
+  return Boolean(user && !user.isAnonymous && user.email)
+}
+
+/** Espera a sessão salva da Central ser restaurada pelo navegador. */
+export async function waitCentralAuthReady(): Promise<void> {
+  if (centralAuth) await centralAuth.authStateReady()
+}
+
+/**
+ * Garante que a Central está conectada com a conta Google do painel.
+ * Lança um erro explicativo quando não está.
+ */
 export async function ensureCentralAuth(): Promise<string> {
-  if (!centralAuth) return "admin_local"
-  if (centralAuth.currentUser) return centralAuth.currentUser.uid
+  if (!centralAuth) throw new Error("Central de Anúncios não configurada.")
+  await centralAuth.authStateReady()
+  const user = centralAuth.currentUser
+  if (user && isCentralGoogleUser(user)) return user.uid
+  throw new Error(
+    "A Central de Anúncios não está conectada à sua conta Google. Clique em \"Conectar Central\" e tente novamente.",
+  )
+}
+
+/**
+ * Conecta a Central reaproveitando o token Google obtido no login do painel
+ * (sem abrir outra janela). Falha silenciosa: o botão "Conectar Central"
+ * continua disponível como alternativa.
+ */
+export async function connectCentralWithAccessToken(
+  accessToken: string,
+): Promise<boolean> {
+  if (!centralAuth) return false
   try {
-    const userCredential = await signInAnonymously(centralAuth)
-    return userCredential.user.uid
+    const credential = GoogleAuthProvider.credential(null, accessToken)
+    await signInWithCredential(centralAuth, credential)
+    return true
   } catch (e) {
-    console.warn("ensureCentralAuth anonymous fallback:", e)
-    return "admin_local"
+    console.warn("Não foi possível conectar a Central automaticamente:", e)
+    return false
   }
+}
+
+/** Conecta a Central com uma janela de login do Google (precisa de clique). */
+export async function connectCentralWithPopup(): Promise<void> {
+  if (!centralAuth) throw new Error("Central de Anúncios não configurada.")
+  centralGoogleProvider.setCustomParameters({ prompt: "select_account" })
+  await signInWithPopup(centralAuth, centralGoogleProvider)
+}
+
+/** Encerra a sessão da Central (usado no logout do painel). */
+export async function disconnectCentral(): Promise<void> {
+  if (centralAuth) await signOut(centralAuth)
 }
 
 export {

@@ -1,10 +1,11 @@
 import {
   centralDb,
   centralStorage,
-  centralAuth,
   ensureCentralAuth,
+  waitCentralAuthReady,
 } from "../lib/centralFirebase"
 import DOMPurify from "dompurify"
+import { isOwnerEmail } from "../config/site"
 import {
   collection,
   doc,
@@ -239,6 +240,7 @@ export function saveCachedProducts(products: ProductDoc[]): void {
 export async function getProductsFromFirebase(): Promise<ProductDoc[]> {
   if (!centralDb) return getCachedProducts()
   try {
+    await waitCentralAuthReady()
     const q = query(collection(centralDb, "products"), orderBy("name", "asc"))
     const snapshot = await getDocs(q)
     const products: ProductDoc[] = []
@@ -307,10 +309,7 @@ export async function saveProductInFirebase(
 ): Promise<string> {
   if (!centralDb) throw new Error("Database not connected")
 
-  let uid = centralAuth?.currentUser?.uid
-  if (!uid) {
-    uid = await ensureCentralAuth()
-  }
+  const uid = await ensureCentralAuth()
 
   const id = product.id
   const now = new Date().toISOString()
@@ -369,6 +368,7 @@ export async function saveProductInFirebase(
 
 export async function deleteProductFromFirebase(id: string): Promise<void> {
   if (!centralDb) throw new Error("Database not connected")
+  await ensureCentralAuth()
 
   // Try to find if there is a coverKey that we should delete from storage
   try {
@@ -405,8 +405,7 @@ export async function getCentralUserRole(email: string): Promise<string> {
   if (!centralDb) return "viewer"
   const cleanEmail = email.trim().toLowerCase()
 
-  // Owner is hardcoded
-  if (cleanEmail === "sjosethiago.r@gmail.com") return "owner"
+  if (isOwnerEmail(cleanEmail)) return "owner"
 
   try {
     const docRef = doc(centralDb, "user_roles", cleanEmail)

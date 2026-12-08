@@ -1,4 +1,4 @@
-import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app"
+import { initializeApp, getApps, type FirebaseApp } from "firebase/app"
 import { getFirestore, type Firestore } from "firebase/firestore"
 import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth"
 
@@ -34,7 +34,12 @@ const googleProvider = new GoogleAuthProvider()
 
 if (isFirebaseConfigured) {
   try {
-    app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp()
+    // Procura o app principal pelo nome: o app da Central de Anúncios
+    // ("centralDeAnuncios") pode ter sido criado antes, e aí getApps() não
+    // fica vazio mesmo sem o app principal existir.
+    app =
+      getApps().find((existing) => existing.name === "[DEFAULT]") ??
+      initializeApp(firebaseConfig)
     db = getFirestore(app)
     auth = getAuth(app)
   } catch (error) {

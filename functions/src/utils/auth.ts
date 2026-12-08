@@ -1,7 +1,7 @@
 import * as admin from "firebase-admin"
 import { CallableRequest, HttpsError } from "firebase-functions/v2/https"
 
-const AUTHORIZED_EMAIL = "sjosethiago.r@gmail.com"
+import { OWNER_EMAIL } from "../config"
 
 /**
  * Asserts that the caller is authenticated and is an authorized administrator.
@@ -23,7 +23,7 @@ export async function assertAdmin(request: CallableRequest): Promise<string> {
   }
 
   // Primary owner has unconditional admin rights
-  if (email === AUTHORIZED_EMAIL.toLowerCase()) {
+  if (email === OWNER_EMAIL.toLowerCase()) {
     return email
   }
 
@@ -31,7 +31,13 @@ export async function assertAdmin(request: CallableRequest): Promise<string> {
   const db = admin.firestore()
   const userDoc = await db.collection("dashboard_users").doc(email).get()
 
-  if (!userDoc.exists) {
+  // Só administradores aprovados: um pedido pendente ou um leitor não pode exportar leads
+  const userData = userDoc.data()
+  if (
+    !userDoc.exists ||
+    userData?.status !== "approved" ||
+    userData?.role !== "admin"
+  ) {
     throw new HttpsError(
       "permission-denied",
       "Usuário não possui permissões administrativas para acessar este recurso.",
