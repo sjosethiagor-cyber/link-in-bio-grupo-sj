@@ -19,6 +19,7 @@ import {
 } from "firebase/firestore"
 import type { ClickEvent, Lead, StoreLink, SocialLinks } from "./storeService"
 import { logger } from "../lib/logger"
+import { stripUndefined } from "../lib/utils"
 
 /**
  * Exponential backoff retry utility for resilient network requests.
@@ -150,12 +151,8 @@ export async function saveLeadInFirebase(lead: Lead): Promise<string | null> {
 
   try {
     return await withRetry(async () => {
-      // Firestore rejeita campos com valor undefined: remove-os antes de gravar
-      const cleanLead = Object.fromEntries(
-        Object.entries(lead).filter(([, value]) => value !== undefined),
-      )
       const docRef = await addDoc(collection(db!, "leads"), {
-        ...cleanLead,
+        ...stripUndefined(lead),
         createdAtServer: serverTimestamp(),
       })
       return docRef.id

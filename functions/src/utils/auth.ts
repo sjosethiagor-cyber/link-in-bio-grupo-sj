@@ -1,7 +1,7 @@
 import * as admin from "firebase-admin"
 import { CallableRequest, HttpsError } from "firebase-functions/v2/https"
 
-const AUTHORIZED_EMAIL = "sjosethiago.r@gmail.com"
+import { OWNER_EMAIL } from "../config"
 
 /**
  * Asserts that the caller is authenticated and is an authorized administrator.
@@ -23,7 +23,7 @@ export async function assertAdmin(request: CallableRequest): Promise<string> {
   }
 
   // Primary owner has unconditional admin rights
-  if (email === AUTHORIZED_EMAIL.toLowerCase()) {
+  if (email === OWNER_EMAIL.toLowerCase()) {
     return email
   }
 

@@ -32,7 +32,6 @@ import {
 
 import { parseRawKeywordsSection } from "./central/smartTextParser"
 
-const AUTHORIZED_EMAIL = "sjosethiago.r@gmail.com"
 
 const blankForm = (marketplace: Marketplace): EditorForm => ({
   name: "",

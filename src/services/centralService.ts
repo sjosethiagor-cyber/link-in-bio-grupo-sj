@@ -5,6 +5,7 @@ import {
   waitCentralAuthReady,
 } from "../lib/centralFirebase"
 import DOMPurify from "dompurify"
+import { isOwnerEmail } from "../config/site"
 import {
   collection,
   doc,
@@ -404,8 +405,7 @@ export async function getCentralUserRole(email: string): Promise<string> {
   if (!centralDb) return "viewer"
   const cleanEmail = email.trim().toLowerCase()
 
-  // Owner is hardcoded
-  if (cleanEmail === "sjosethiago.r@gmail.com") return "owner"
+  if (isOwnerEmail(cleanEmail)) return "owner"
 
   try {
     const docRef = doc(centralDb, "user_roles", cleanEmail)

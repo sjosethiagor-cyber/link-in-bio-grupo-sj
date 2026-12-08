@@ -48,6 +48,7 @@ import {
   onSnapshot,
 } from "firebase/firestore"
 import "./DashboardPortal.css"
+import { OWNER_EMAIL, isOwnerEmail } from "../config/site"
 import { lazyWithRetry } from "../utils/lazyWithRetry"
 
 // Modular sub-components with Lazy Loading for maximum performance
@@ -104,7 +105,6 @@ import {
   IcoPrinter3D,
 } from "./Icons"
 
-const AUTHORIZED_EMAIL = "sjosethiago.r@gmail.com"
 
 interface DashboardPortalProps {
   navigateBack: () => void
@@ -300,7 +300,7 @@ export default function DashboardPortal({
           setAuthError(null)
 
           const cleanEmail = currentUser.email?.toLowerCase().trim() || ""
-          if (cleanEmail === AUTHORIZED_EMAIL.toLowerCase()) {
+          if (isOwnerEmail(cleanEmail)) {
             setIsMainAdminAuthorized(true)
             setCurrentUserRole("owner")
             void loadDashboardUsers()
@@ -651,7 +651,7 @@ export default function DashboardPortal({
           >
             <IcoPrinter3D />
           </button>
-          {user?.email?.toLowerCase() === AUTHORIZED_EMAIL.toLowerCase() && (
+          {isOwnerEmail(user?.email) && (
             <button
               onClick={() => {
                 setActiveTab("users")
@@ -1000,10 +1000,9 @@ export default function DashboardPortal({
 
                 {/* ── VIEW 7: DASHBOARD USERS / ACCESS CONTROL ── */}
                 {activeTab === "users" &&
-                  user?.email?.toLowerCase() ===
-                    AUTHORIZED_EMAIL.toLowerCase() && (
+                  isOwnerEmail(user?.email) && (
                     <UserRolesManager
-                      authorizedEmail={AUTHORIZED_EMAIL}
+                      authorizedEmail={OWNER_EMAIL}
                       dashboardUsers={dashboardUsers}
                       loadingUsers={loadingUsers}
                       addDashboardUser={addDashboardUser}

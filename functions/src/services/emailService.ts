@@ -1,5 +1,6 @@
 import * as nodemailer from "nodemailer"
 import { logger } from "firebase-functions"
+import { OWNER_EMAIL } from "../config"
 
 export interface LeadData {
   id?: string
@@ -122,7 +123,7 @@ export function buildLeadEmailHtml(lead: LeadData): string {
  */
 export async function sendLeadNotifications(lead: LeadData): Promise<void> {
   const targetEmail =
-    process.env.ADMIN_NOTIFICATION_EMAIL || "sjosethiago.r@gmail.com"
+    process.env.ADMIN_NOTIFICATION_EMAIL || OWNER_EMAIL
   const transporter = getTransporter()
 
   // 1. Send Email Notification if SMTP is configured
